@@ -8,5 +8,6 @@
 ## OptionalDeps: PleebUI
 ## SavedVariablesPerCharacter: PleebFolioReminderDB
 
+Profiling.lua
 PleebFolioReminder_Core.lua
 PleebFolioReminder_Config.lua
