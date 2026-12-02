@@ -934,8 +934,9 @@ end
 
 local function HookBlizzardFolioFrame(folioFrame)
   folioFrame:HookScript("OnShow", OpenPleebFolioForBlizzardFolio)
+  folioFrame:HookScript("OnHide", ns.CloseOptionsForBlizzardFolio)
 
-  if folioFrame:IsShown() then
+  if folioFrame:IsVisible() then
     OpenPleebFolioForBlizzardFolio(folioFrame)
   end
 end
@@ -1058,7 +1059,9 @@ local function InitializeAddon()
   InitializeDB()
   RegisterPleebUIPlugin()
   SetRuntimeEnabled(ns.db.enabled)
-  EventUtil.ContinueOnAddOnLoaded("Blizzard_ExpansionLandingPage", InstallBlizzardFolioHook)
+  if select(4, GetBuildInfo()) >= 120100 then
+    EventUtil.ContinueOnAddOnLoaded("Blizzard_ExpansionLandingPage", InstallBlizzardFolioHook)
+  end
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)

@@ -881,9 +881,10 @@ local function ShowOptionsFrame(frame)
   end
 end
 
-local function PrepareOptionsFrame(frame, parent, standalone)
+local function PrepareOptionsFrame(frame, parent, standalone, folioAnchor)
   RefreshPixelLayout()
   frame._standalone = standalone
+  frame._folioAnchor = folioAnchor
   frame:SetParent(parent)
   frame:ClearAllPoints()
   frame:SetResizable(standalone)
@@ -899,7 +900,7 @@ end
 
 function ns.OpenOptions(anchorFrame)
   local frame = EnsureOptionsFrame()
-  PrepareOptionsFrame(frame, UIParent, true)
+  PrepareOptionsFrame(frame, UIParent, true, anchorFrame)
 
   if anchorFrame then
     PixelPoint(frame, "LEFT", anchorFrame, "RIGHT", 12, 0)
@@ -909,6 +910,13 @@ function ns.OpenOptions(anchorFrame)
 
   PixelSize(frame, frame._standaloneWidth, frame._standaloneHeight)
   ShowOptionsFrame(frame)
+end
+
+function ns.CloseOptionsForBlizzardFolio(folioFrame)
+  if optionsFrame and optionsFrame._folioAnchor == folioFrame then
+    optionsFrame._folioAnchor = nil
+    optionsFrame:Hide()
+  end
 end
 
 function ns.OpenOptionsForCurrentContext(anchorFrame)
