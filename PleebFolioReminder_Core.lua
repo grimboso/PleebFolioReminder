@@ -53,6 +53,23 @@ local CONTEXT_EVENTS = {
   PLAYER_TALENT_UPDATE = true,
 }
 
+local function MigrateOverloadChoice(choices)
+  local oldEntryID = choices[110271]
+  if oldEntryID == nil then
+    return
+  end
+
+  local replacementEntries = {
+    [136814] = 141201,
+    [136824] = 141200,
+    [136826] = 141199,
+  }
+  if choices[113577] == nil then
+    choices[113577] = replacementEntries[oldEntryID]
+  end
+  choices[110271] = nil
+end
+
 local function InitializeDB()
   if not _G.PleebFolioReminderDB then
     _G.PleebFolioReminderDB = {
@@ -64,6 +81,15 @@ local function InitializeDB()
   end
 
   ns.db = _G.PleebFolioReminderDB
+  if select(4, GetBuildInfo()) >= 120107 then
+    for _, choices in pairs(ns.db.specs) do
+      MigrateOverloadChoice(choices)
+    end
+    for _, rule in pairs(ns.db.loadouts) do
+      MigrateOverloadChoice(rule.choices)
+    end
+  end
+
   if ns.db.notifyChanged == nil then
     ns.db.notifyChanged = true
   end
@@ -590,7 +616,9 @@ end
 local function RollbackApply(configID)
   pendingCommitConfigID = nil
   pendingCommitDescription = nil
-  C_Traits.RollbackConfig(configID)
+  if C_Traits.ConfigHasStagedChanges(configID) then
+    C_Traits.RollbackConfig(configID)
+  end
   return false
 end
 
@@ -666,16 +694,15 @@ local function HandleExternalFolioChange(configID, appliedDescription)
   local changes, blocked = CollectChanges(configID, rules)
   RemoveTemporaryChanges(changes, specID, loadoutID)
 
-  if blocked then
-    ClearManualChange()
-    ns.ShowReminder("Omnium Folio: a saved choice is not unlocked or is no longer available.")
-  elseif #changes == 0 then
+  if #changes > 0 then
+    ShowManualChange(configID, specID, loadoutID, changes[1])
+  else
     ClearManualChange()
     if appliedDescription then
       ns.ShowReminder("Omnium Folio: saved choices applied - " .. appliedDescription, "changed")
+    elseif blocked then
+      ns.ShowReminder("Omnium Folio: a saved choice is not unlocked or is no longer available.")
     end
-  else
-    ShowManualChange(configID, specID, loadoutID, changes[1])
   end
 end
 
@@ -710,13 +737,10 @@ RefreshRuntime = function(notifyMatching)
   local changes, blocked = CollectChanges(configID, rules)
   RemoveTemporaryChanges(changes, specID, loadoutID)
 
-  if blocked then
-    ns.ShowReminder("Omnium Folio: a saved choice is not unlocked or is no longer available.")
-    return
-  end
-
   if #changes == 0 then
-    if notifyMatching and not temporaryContext then
+    if blocked then
+      ns.ShowReminder("Omnium Folio: a saved choice is not unlocked or is no longer available.")
+    elseif notifyMatching and not temporaryContext then
       ns.ShowReminder("Omnium Folio: your current choices already match this talent setup.", "matching")
     end
     return
@@ -997,8 +1021,7 @@ local function HandleRuntimeEvent(event, ...)
   elseif event == "CONFIG_COMMIT_FAILED" then
     local configID = ...
     if configID == pendingCommitConfigID then
-      pendingCommitConfigID = nil
-      pendingCommitDescription = nil
+      RollbackApply(configID)
       ns.ShowReminder("Omnium Folio: saved choices could not be applied.")
       if pendingContextRefresh then
         QueueFolioRefresh()
