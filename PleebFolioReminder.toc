@@ -1,4 +1,4 @@
-## Interface: 120100, 120105, 120107
+## Interface: 120100, 120105, 120107, 120200
 ## AllowLoadGameType: standard
 ## Title: PleebFolio Reminder
 ## Notes: Keeps Omnium Folio choices aligned with specializations and talent loadouts.
